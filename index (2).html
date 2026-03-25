@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Focus Tracker</title>
+  <style>
+    body {
+      text-align: center;
+      background: black;
+      color: white;
+      font-family: Arial;
+    }
+
+    video {
+      border: 3px solid white;
+      margin-top: 20px;
+    }
+
+    .box {
+      display: inline-block;
+      background: black;
+      padding: 10px 20px;
+      margin-top: 10px;
+      border-radius: 10px;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      margin-top: 20px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>FOCUS TRACKER</h1>
+
+<video id="video" width="640" height="480" autoplay></video>
+
+<div class="box"><h2 id="status">Dang khoi dong...</h2></div>
+<div class="box"><h3 id="focus">Tap trung: 0s</h3></div>
+<div class="box"><h3 id="sleep">Dung lai: 0s</h3></div>
+
+<button onclick="resetTime()">RESET</button>
+
+<script>
+let video = document.getElementById("video");
+
+let focusTime = 0;
+let sleepTime = 0;
+
+let lastFaceTime = Date.now();
+let lastTime = Date.now();
+
+// bật camera
+navigator.mediaDevices.getUserMedia({ video: true })
+.then(stream => {
+    video.srcObject = stream;
+});
+
+// ⚠️ TẠM THỜI: luôn coi là có mặt
+function detectFace() {
+    return true;
+}
+
+// vòng lặp chính
+function update() {
+    let now = Date.now();
+    let dt = (now - lastTime) / 1000;
+
+    if (detectFace()) {
+        // có mặt → luôn tiếp tục
+        lastFaceTime = now;
+        focusTime += dt;
+
+        document.getElementById("status").innerText = "TIEP TUC";
+    } else {
+        // mất mặt → đếm 5s
+        let lost = (now - lastFaceTime) / 1000;
+
+        if (lost < 5) {
+            focusTime += dt;
+            document.getElementById("status").innerText = "TIEP TUC (" + Math.ceil(5 - lost) + "s)";
+        } else {
+            sleepTime += dt;
+            document.getElementById("status").innerText = "DUNG";
+        }
+    }
+
+    document.getElementById("focus").innerText = "Tap trung: " + Math.floor(focusTime) + "s";
+    document.getElementById("sleep").innerText = "Dung lai: " + Math.floor(sleepTime) + "s";
+
+    lastTime = now;
+}
+
+setInterval(update, 100);
+
+// RESET
+function resetTime() {
+    focusTime = 0;
+    sleepTime = 0;
+}
+</script>
+
+</body>
+</html>
